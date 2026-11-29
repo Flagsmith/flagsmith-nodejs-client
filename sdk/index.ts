@@ -183,7 +183,10 @@ export class Flagsmith {
                     environmentKey: this.environmentKey,
                     analyticsUrl: this.analyticsUrl,
                     requestTimeoutMs: this.requestTimeoutMs,
-                    logger: this.logger
+                    logger: this.logger,
+                    fetch: this.customFetch,
+                    agent: this.agent,
+                    customHeaders: this.customHeaders
                 });
             }
 

@@ -1,4 +1,5 @@
 import { pino, Logger } from 'pino';
+import { Dispatcher } from 'undici-types';
 import { Fetch } from './types.js';
 import { FlagsmithConfig } from './types.js';
 import { getUserAgent } from './utils.js';
@@ -22,6 +23,10 @@ export interface AnalyticsProcessorOptions {
     logger?: Logger;
     /** Custom {@link fetch} implementation to use for API requests. **/
     fetch?: Fetch;
+    /** A custom {@link Dispatcher} to use for API requests. **/
+    agent?: Dispatcher;
+    /** Custom headers to send with API requests. **/
+    customHeaders?: { [key: string]: string };
 
     /** @deprecated Use {@link analyticsUrl} instead. **/
     baseApiUrl?: string;
@@ -45,6 +50,8 @@ export class AnalyticsProcessor {
     private logger: Logger;
     private currentFlush: ReturnType<typeof fetch> | undefined;
     private customFetch: Fetch;
+    private agent?: Dispatcher;
+    private customHeaders?: { [key: string]: string };
 
     constructor(data: AnalyticsProcessorOptions) {
         this.analyticsUrl = data.analyticsUrl || data.baseApiUrl + ANALYTICS_ENDPOINT;
@@ -54,6 +61,8 @@ export class AnalyticsProcessor {
         this.requestTimeoutMs = data.requestTimeoutMs || this.requestTimeoutMs;
         this.logger = data.logger || pino();
         this.customFetch = data.fetch ?? fetch;
+        this.agent = data.agent;
+        this.customHeaders = data.customHeaders;
     }
     /**
      * Try to flush pending collected data to the Flagsmith analytics API.
@@ -64,16 +73,21 @@ export class AnalyticsProcessor {
         }
 
         try {
-            this.currentFlush = this.customFetch(this.analyticsUrl, {
+            // built-in RequestInit type doesn't have dispatcher/agent
+            const init: RequestInit & { dispatcher?: Dispatcher } = {
+                dispatcher: this.agent,
                 method: 'POST',
                 body: JSON.stringify(this.analyticsData),
                 signal: AbortSignal.timeout(this.requestTimeoutMs),
                 headers: {
+                    // Custom headers first: the SDK's own headers must not be overridden.
+                    ...this.customHeaders,
                     'Content-Type': 'application/json',
                     'X-Environment-Key': this.environmentKey,
                     'User-Agent': getUserAgent()
                 }
-            });
+            };
+            this.currentFlush = this.customFetch(this.analyticsUrl, init);
             await this.currentFlush;
         } catch (error) {
             // We don't want failing to write analytics to cause any exceptions in the main

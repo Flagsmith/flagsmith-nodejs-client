@@ -1,6 +1,7 @@
 import { getUserAgent } from '../../sdk/utils.js';
 import { fetch } from './fetchMock.js';
-import { analyticsProcessor } from './utils.js';
+import { analyticsProcessor, flagsmith } from './utils.js';
+import { Dispatcher } from 'undici-types';
 
 test('test_analytics_processor_track_feature_updates_analytics_data', () => {
     const aP = analyticsProcessor();
@@ -34,6 +35,32 @@ test('test_analytics_processor_flush_post_request_data_match_ananlytics_data', a
                 'User-Agent': getUserAgent()
             },
             method: 'POST'
+        })
+    );
+});
+
+test('analytics requests use the client fetch, agent and custom headers', async () => {
+    // Given
+    const agent = {} as Dispatcher;
+    const customFetch = vi.fn((url, options) => fetch(url.toString(), options));
+    const client = flagsmith({
+        enableAnalytics: true,
+        fetch: customFetch,
+        agent: agent,
+        customHeaders: { 'X-Custom-Header': 'value' }
+    });
+    const flags = await client.getEnvironmentFlags();
+    flags.getFlag('some_feature');
+
+    // When
+    await client['analyticsProcessor']!.flush();
+
+    // Then
+    expect(customFetch).toHaveBeenCalledWith(
+        expect.stringContaining('analytics/flags/'),
+        expect.objectContaining({
+            dispatcher: agent,
+            headers: expect.objectContaining({ 'X-Custom-Header': 'value' })
         })
     );
 });
