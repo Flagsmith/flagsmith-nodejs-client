@@ -1,6 +1,6 @@
 import { getUserAgent } from '../../sdk/utils.js';
 import { fetch } from './fetchMock.js';
-import { analyticsProcessor, flagsmith } from './utils.js';
+import { analyticsProcessor, apiKey, flagsmith } from './utils.js';
 import { Dispatcher } from 'undici-types';
 
 test('test_analytics_processor_track_feature_updates_analytics_data', () => {
@@ -39,30 +39,38 @@ test('test_analytics_processor_flush_post_request_data_match_ananlytics_data', a
     );
 });
 
-test('analytics requests use the client fetch, agent and custom headers', async () => {
-    // Given
+const customHeaders = {
+    'X-Custom-Header': 'value',
+    'x-environment-key': 'wrong-key',
+    'content-type': 'text/plain',
+    'user-agent': 'wrong-agent'
+};
+
+test.each<{ format: string; headers: HeadersInit }>([
+    { format: 'record', headers: customHeaders },
+    { format: 'Headers', headers: new Headers(customHeaders) },
+    { format: 'tuples', headers: Object.entries(customHeaders) }
+])('analytics uses the client transport and $format headers', async ({ headers }) => {
     const agent = {} as Dispatcher;
     const customFetch = vi.fn((url, options) => fetch(url.toString(), options));
     const client = flagsmith({
         enableAnalytics: true,
         fetch: customFetch,
-        agent: agent,
-        customHeaders: { 'X-Custom-Header': 'value' }
+        agent,
+        customHeaders: headers
     });
     const flags = await client.getEnvironmentFlags();
     flags.getFlag('some_feature');
 
-    // When
     await client['analyticsProcessor']!.flush();
 
-    // Then
-    expect(customFetch).toHaveBeenCalledWith(
-        expect.stringContaining('analytics/flags/'),
-        expect.objectContaining({
-            dispatcher: agent,
-            headers: expect.objectContaining({ 'X-Custom-Header': 'value' })
-        })
-    );
+    const request = customFetch.mock.calls.find(([url]) => url.includes('analytics/flags/'))?.[1];
+    expect(request?.dispatcher).toBe(agent);
+    const postedHeaders = new Headers(request?.headers);
+    expect(postedHeaders.get('x-custom-header')).toBe('value');
+    expect(postedHeaders.get('x-environment-key')).toBe(apiKey());
+    expect(postedHeaders.get('content-type')).toBe('application/json');
+    expect(postedHeaders.get('user-agent')).toBe(getUserAgent());
 });
 
 vi.useFakeTimers();

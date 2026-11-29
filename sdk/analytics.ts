@@ -1,7 +1,6 @@
 import { pino, Logger } from 'pino';
 import { Dispatcher } from 'undici-types';
-import { Fetch } from './types.js';
-import { FlagsmithConfig } from './types.js';
+import { Fetch, FlagsmithConfig } from './types.js';
 import { getUserAgent } from './utils.js';
 
 export const ANALYTICS_ENDPOINT = './analytics/flags/';
@@ -26,7 +25,7 @@ export interface AnalyticsProcessorOptions {
     /** A custom {@link Dispatcher} to use for API requests. **/
     agent?: Dispatcher;
     /** Custom headers to send with API requests. **/
-    customHeaders?: { [key: string]: string };
+    customHeaders?: FlagsmithConfig['customHeaders'];
 
     /** @deprecated Use {@link analyticsUrl} instead. **/
     baseApiUrl?: string;
@@ -51,7 +50,7 @@ export class AnalyticsProcessor {
     private currentFlush: ReturnType<typeof fetch> | undefined;
     private customFetch: Fetch;
     private agent?: Dispatcher;
-    private customHeaders?: { [key: string]: string };
+    private customHeaders?: FlagsmithConfig['customHeaders'];
 
     constructor(data: AnalyticsProcessorOptions) {
         this.analyticsUrl = data.analyticsUrl || data.baseApiUrl + ANALYTICS_ENDPOINT;
@@ -73,6 +72,11 @@ export class AnalyticsProcessor {
         }
 
         try {
+            const customHeaders = new Headers(this.customHeaders);
+            customHeaders.delete('Content-Type');
+            customHeaders.delete('X-Environment-Key');
+            customHeaders.delete('User-Agent');
+
             // built-in RequestInit type doesn't have dispatcher/agent
             const init: RequestInit & { dispatcher?: Dispatcher } = {
                 dispatcher: this.agent,
@@ -80,8 +84,7 @@ export class AnalyticsProcessor {
                 body: JSON.stringify(this.analyticsData),
                 signal: AbortSignal.timeout(this.requestTimeoutMs),
                 headers: {
-                    // Custom headers first: the SDK's own headers must not be overridden.
-                    ...this.customHeaders,
+                    ...Object.fromEntries(customHeaders),
                     'Content-Type': 'application/json',
                     'X-Environment-Key': this.environmentKey,
                     'User-Agent': getUserAgent()
