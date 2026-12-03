@@ -10,6 +10,10 @@ on:
   push:
     branches:
       - main
+
+permissions:
+  contents: read # Check out the repository and its submodules
+
 jobs:
   build-and-test:
     strategy:
