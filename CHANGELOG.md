@@ -1,5 +1,30 @@
 # Changelog
 
+## [9.6.0](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.5.0...v9.6.0) (2026-12-08)
+
+
+### Features
+
+* add InMemoryHandler for offline handlers without a filesystem ([#299](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/299)) ([35436f2](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/35436f26e976a85cb6eba46ffb6d1f65ec1cb834))
+
+
+### CI
+
+* Add explicit GITHUB_TOKEN permissions to pull request workflow ([#340](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/340)) ([7868f40](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/7868f401b90f267e172c058b0179a1d98cf4711c))
+* Publish from a protected environment and pin actions ([#341](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/341)) ([c8b84ab](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/c8b84abf5ee2f0f48e27c9a484a66aede09f1281))
+* Update sdk-spec to v0.10.1 ([#342](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/342)) ([1d09d82](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/1d09d8277f43df66de500165721ea8735793e634))
+
+
+### Dependency Updates
+
+* update dependency vite to ~8.1.0 [security] ([#338](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/338)) ([b8f1390](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/b8f13900cc732da4295c323c9b79ae17aec2816d))
+
+
+### Other
+
+* remove release-please workflow ([#333](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/333)) ([6a85759](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/6a8575921431b7bec53ce10c25275a0946596185))
+* Use the shared Renovate preset ([#337](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/337)) ([f77b974](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/f77b97413d26e82ed7519e7f338d490885bb8d4a))
+
 ## [9.5.0](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.4.0...v9.5.0) (2026-11-20)
 
 
