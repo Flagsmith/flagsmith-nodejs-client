@@ -144,7 +144,11 @@ export class SegmentConditionModel {
                 return parsedTraitValue % divisor === remainder;
             },
             evaluateIn: (traitValue: string[] | string) => {
-                if (!traitValue || typeof traitValue === 'boolean') {
+                if (
+                    traitValue === null ||
+                    traitValue === undefined ||
+                    typeof traitValue === 'boolean'
+                ) {
                     return false;
                 }
                 if (Array.isArray(this.value)) {
@@ -155,7 +159,9 @@ export class SegmentConditionModel {
                     try {
                         const parsed = JSON.parse(this.value);
                         if (Array.isArray(parsed)) {
-                            return parsed.includes(traitValue.toString());
+                            return parsed
+                                .map(value => (Number.isInteger(value) ? String(value) : value))
+                                .includes(traitValue.toString());
                         }
                     } catch {}
                 }
