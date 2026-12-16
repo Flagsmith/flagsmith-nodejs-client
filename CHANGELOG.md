@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.6.1](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.6.0...v9.6.1) (2026-12-16)
+
+
+### Dependency Updates
+
+* Update dependency semver to v7.8.6 [SECURITY] ([#344](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/344)) ([38ff5b8](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/38ff5b8f3e01a1e75a6a8fa6086b57e8183e3af6))
+
 ## [9.6.0](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.5.0...v9.6.0) (2026-12-08)
 
 
