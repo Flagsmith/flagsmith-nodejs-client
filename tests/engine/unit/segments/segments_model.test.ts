@@ -102,6 +102,13 @@ const conditionMatchCases: [string, string | number | boolean | null, string, bo
     [CONDITION_OPERATORS.IN, 1, '1,2,3,4', true],
     [CONDITION_OPERATORS.IN, 1, '', false],
     [CONDITION_OPERATORS.IN, 1, '1', true],
+    [CONDITION_OPERATORS.IN, 0, '0,1,2', true],
+    [CONDITION_OPERATORS.IN, 2, '[1,2,3]', true],
+    [CONDITION_OPERATORS.IN, '2', '[1,2,3]', true],
+    [CONDITION_OPERATORS.IN, 1.5, '[1.5]', false],
+    [CONDITION_OPERATORS.IN, '', '', true],
+    [CONDITION_OPERATORS.IN, '', 'foo', false],
+    [CONDITION_OPERATORS.IN, true, 'true', false],
     ['BAD_OP', 'a', 'a', false]
 ];
 
