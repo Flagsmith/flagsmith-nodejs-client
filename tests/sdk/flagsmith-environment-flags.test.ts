@@ -126,6 +126,40 @@ test('test_non_200_response_raises_flagsmith_api_error', async () => {
 
     await expect(flg.getEnvironmentFlags()).rejects.toThrow();
 });
+
+test.each([408, 429, 500, 502, 503, 504])(
+    'test_get_environment_flags_retries_after_status_%i',
+    async status => {
+        fetch.mockResolvedValueOnce(new Response('error', { status }));
+
+        const flg = flagsmith();
+        const flags = await flg.getEnvironmentFlags();
+
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(flags.getFeatureValue('some_feature')).toBe('some-value');
+    }
+);
+
+test('test_get_environment_flags_gives_up_after_retries_on_retryable_status', async () => {
+    fetch.mockImplementation(() => Promise.resolve(new Response('error', { status: 500 })));
+
+    const flg = flagsmith({ retries: 2 });
+
+    await expect(flg.getEnvironmentFlags()).rejects.toThrow(
+        'getEnvironmentFlags failed and no default flag handler was provided'
+    );
+    expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test('test_get_environment_flags_does_not_retry_on_non_retryable_status', async () => {
+    fetch.mockImplementation(() => Promise.resolve(new Response('error', { status: 403 })));
+
+    const flg = flagsmith();
+
+    await expect(flg.getEnvironmentFlags()).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 test('test_default_flag_is_not_used_when_environment_flags_returned', async () => {
     const defaultFlag = new DefaultFlag('some-default-value', true);
 
