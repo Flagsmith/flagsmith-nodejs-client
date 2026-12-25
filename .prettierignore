@@ -1,3 +1,4 @@
 *.json
 tests/engine/engine-tests/engine-test-data
 tests/engine/engine-tests/sdk-benchmarks
+CHANGELOG.md
