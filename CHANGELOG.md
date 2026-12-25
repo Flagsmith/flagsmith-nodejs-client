@@ -1,5 +1,18 @@
 # Changelog
 
+## [9.7.0](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.6.0...v9.7.0) (2026-12-25)
+
+
+### Features
+
+* added retries for server errors ([#347](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/347)) ([73f9c5f](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/73f9c5fa764f2e2efa00386f45eda44454c261ea))
+
+
+### Dependency Updates
+
+* **Security:** Drop the unused npm and install dev dependencies [SECURITY] ([#346](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/346)) ([e11807c](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/e11807cc01415caaed8dd14e7094df488656e851))
+* Update dependency semver to v7.8.6 [SECURITY] ([#344](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/344)) ([38ff5b8](https://github.com/Flagsmith/flagsmith-nodejs-client/commit/38ff5b8f3e01a1e75a6a8fa6086b57e8183e3af6))
+
 ## [9.6.0](https://github.com/Flagsmith/flagsmith-nodejs-client/compare/v9.5.0...v9.6.0) (2026-12-08)
 
 
