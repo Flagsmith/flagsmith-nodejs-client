@@ -1,7 +1,7 @@
 import { pino, Logger } from 'pino';
 import { Dispatcher } from 'undici-types';
 import { Fetch, FlagsmithTraitValue, FlagsmithValue } from './types.js';
-import { getUserAgent } from './utils.js';
+import { getUserAgent, RETRYABLE_STATUSES } from './utils.js';
 import { SDK_VERSION } from './version.js';
 
 /** The only `$`-prefixed event name an SDK is allowed to send. **/
@@ -25,9 +25,6 @@ const DEFAULT_RETRY_BACKOFF_MS = 1000;
 
 /** How many times a single batch is posted in one flush. **/
 const MAX_ATTEMPTS = 3;
-
-/** Statuses after which a batch is retried. Any other failing status drops it at once. **/
-const RETRYABLE_STATUSES = [408, 429, 500, 502, 503, 504];
 
 /**
  * Statuses meaning the events API is unavailable for now, rather than failing on the batch: a

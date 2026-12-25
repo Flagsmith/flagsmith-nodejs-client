@@ -23,6 +23,21 @@ test('test_get_identity_flags_calls_api_when_no_local_environment_no_traits', as
     expect(identityFlags[0].featureName).toBe('some_feature');
 });
 
+test('test_get_identity_flags_retries_after_server_error_with_same_body', async () => {
+    fetch.mockResolvedValueOnce(new Response('error', { status: 500 }));
+    const traits = { some_trait: 'some_value' };
+
+    const flg = flagsmith();
+    const identityFlags = (await flg.getIdentityFlags('identifier', traits)).allFlags();
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const [firstCall, retryCall] = fetch.mock.calls;
+    expect(retryCall[0]).toBe(firstCall[0]);
+    expect(retryCall[1]?.method).toBe('POST');
+    expect(retryCall[1]?.body).toBe(firstCall[1]?.body);
+    expect(identityFlags[0].value).toBe('some-value');
+});
+
 test('test_get_identity_flags_uses_environment_when_local_environment_no_traits', async () => {
     const identifier = 'identifier';
 

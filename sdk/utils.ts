@@ -84,6 +84,13 @@ export function generateIdentityCacheKey(identifier: string, traits?: Traits): s
 export const delay = (ms: number) =>
     new Promise(resolve => setTimeout(() => resolve(undefined), ms));
 
+/** Statuses meaning the request may succeed if sent again, so it is retried. **/
+export const RETRYABLE_STATUSES = [408, 429, 500, 502, 503, 504];
+
+/**
+ * Fetch a URL, retrying it after a network error, a timeout or a {@link RETRYABLE_STATUSES} status.
+ * Once the retries run out, the last error is thrown, or the last response returned.
+ */
 export const retryFetch = (
     url: string,
     // built-in RequestInit type doesn't have dispatcher/agent
@@ -94,8 +101,9 @@ export const retryFetch = (
     customFetch: Fetch
 ): Promise<Response> => {
     const retryWrapper = async (n: number): Promise<Response> => {
+        let response: Response;
         try {
-            return await customFetch(url, {
+            response = await customFetch(url, {
                 ...fetchOptions,
                 signal: AbortSignal.timeout(timeoutMs)
             });
@@ -107,6 +115,12 @@ export const retryFetch = (
                 throw e;
             }
         }
+        if (n > 0 && RETRYABLE_STATUSES.includes(response.status)) {
+            await response.body?.cancel?.().catch(() => undefined);
+            await delay(retryDelayMs);
+            return await retryWrapper(n - 1);
+        }
+        return response;
     };
     return retryWrapper(retries);
 };
