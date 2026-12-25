@@ -116,7 +116,7 @@ export const retryFetch = (
             }
         }
         if (n > 0 && RETRYABLE_STATUSES.includes(response.status)) {
-            await response.arrayBuffer().catch(() => undefined);
+            await response.body?.cancel?.().catch(() => undefined);
             await delay(retryDelayMs);
             return await retryWrapper(n - 1);
         }

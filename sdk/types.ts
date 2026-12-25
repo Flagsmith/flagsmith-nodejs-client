@@ -78,7 +78,7 @@ export interface FlagsmithConfig {
      */
     environmentRefreshIntervalSeconds?: number;
     /**
-     * How many times to retry a network request before giving up, after a network error, a timeout or a
+     * How many times to retry a Flagsmith API request before giving up, after a network error, a timeout or a
      * 408, 429, 500, 502, 503 or 504 response.
      * @default 3
      */
