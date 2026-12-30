@@ -6,7 +6,7 @@ import { ANALYTICS_ENDPOINT, AnalyticsProcessor } from './analytics.js';
 import { BaseOfflineHandler } from './offline_handlers.js';
 import { FlagsmithAPIError, FlagsmithClientError } from './errors.js';
 
-import { EventProcessor, FLAG_EXPOSURE_EVENT } from './events.js';
+import { DEFAULT_EVENTS_API_URL, EventProcessor, FLAG_EXPOSURE_EVENT } from './events.js';
 import { DefaultFlag, Flag, Flags } from './models.js';
 import { EnvironmentDataPollingManager } from './polling_manager.js';
 import {
@@ -53,6 +53,24 @@ export { FlagsmithCache, FlagsmithConfig } from './types.js';
 
 const DEFAULT_API_URL = 'https://edge.api.flagsmith.com/api/v1/';
 const DEFAULT_REQUEST_TIMEOUT_SECONDS = 10;
+
+/**
+ * Derive the default events API base URL from the client's normalized `apiUrl`.
+ *
+ * Flagsmith Cloud serves flags from {@link DEFAULT_API_URL} and ingests events at
+ * {@link DEFAULT_EVENTS_API_URL}. For any other (self-hosted) `apiUrl`, strip a trailing
+ * `/v1/` segment so {@link EventProcessor} posts to `{apiBase}/v1/events` on the same instance.
+ */
+function defaultEventsApiUrlFor(apiUrl: string): string {
+    const parsed = new URL(apiUrl);
+    parsed.search = '';
+    parsed.hash = '';
+    if (parsed.href === DEFAULT_API_URL) {
+        return DEFAULT_EVENTS_API_URL;
+    }
+    parsed.pathname = parsed.pathname.replace(/\/v1\/$/, '/');
+    return parsed.href;
+}
 
 /**
  * A client for evaluating Flagsmith feature flags.
@@ -194,6 +212,9 @@ export class Flagsmith {
             if (data.enableEvents) {
                 this.eventProcessor = new EventProcessor({
                     ...(data.eventProcessorConfig ?? {}),
+                    eventsApiUrl:
+                        data.eventProcessorConfig?.eventsApiUrl ||
+                        defaultEventsApiUrlFor(this.apiUrl),
                     environmentKey: this.environmentKey,
                     fetch: this.customFetch,
                     agent: this.agent,

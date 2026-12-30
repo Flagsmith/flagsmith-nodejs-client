@@ -134,7 +134,9 @@ export interface FlagsmithConfig {
      */
     eventProcessorConfig?: {
         /**
-         * The Flagsmith events API URL. Set this if you are not using Flagsmith's public service.
+         * The Flagsmith events API URL. When omitted, defaults to
+         * `https://events.api.flagsmith.com/` for Flagsmith Cloud, or is derived from
+         * {@link FlagsmithConfig.apiUrl} (stripping a trailing `v1/`) for self-hosted instances.
          *
          * @default https://events.api.flagsmith.com/
          */
