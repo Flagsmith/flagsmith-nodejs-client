@@ -404,3 +404,88 @@ test('the events request inherits the client agent and custom headers', async ()
         })
     });
 });
+
+test.each([
+    ['http://127.0.0.1:55651/api/v1/', 'http://127.0.0.1:55651/api/v1/events'],
+    ['http://127.0.0.1:55651/api/v1', 'http://127.0.0.1:55651/api/v1/events'],
+    [
+        'https://flags.internal.example/flagsmith/api/v1/',
+        'https://flags.internal.example/flagsmith/api/v1/events'
+    ],
+    [
+        'https://flags.internal.example/flagsmith/api/v1',
+        'https://flags.internal.example/flagsmith/api/v1/events'
+    ],
+    ['https://flags.internal.example/api/', 'https://flags.internal.example/api/v1/events'],
+    ['https://flags.internal.example/v1/', 'https://flags.internal.example/v1/events'],
+    ['https://flags.internal.example/', 'https://flags.internal.example/v1/events']
+])('self-hosted apiUrl %s derives events endpoint %s', async (apiUrl, expectedEventsUrl) => {
+    const flg = experimentsFlagsmith({ apiUrl });
+
+    flg.trackEvent('purchase', { identifier: 'user-123' });
+    await flg.flushEvents();
+
+    const eventUrls = fetch.mock.calls
+        .map(([url]) => String(url))
+        .filter(url => url.includes('/v1/events'));
+    expect(eventUrls).toEqual([expectedEventsUrl]);
+});
+
+test.each([
+    'https://edge.api.flagsmith.com/api/v1/',
+    'https://edge.api.flagsmith.com/api/v1',
+    'https://EDGE.API.FLAGSMITH.COM/api/v1/',
+    'https://edge.api.flagsmith.com:443/api/v1/'
+])('default Flagsmith Cloud apiUrl %s still sends events to Flagsmith Cloud', async apiUrl => {
+    const flg = experimentsFlagsmith({ apiUrl });
+
+    flg.trackEvent('purchase', { identifier: 'user-123' });
+    await flg.flushEvents();
+
+    const eventUrls = fetch.mock.calls
+        .map(([url]) => String(url))
+        .filter(url => url.includes('/v1/events'));
+    expect(eventUrls).toEqual(['https://events.api.flagsmith.com/v1/events']);
+});
+
+test('explicit eventProcessorConfig.eventsApiUrl overrides derivation from custom apiUrl', async () => {
+    const flg = experimentsFlagsmith({
+        apiUrl: 'https://flags.internal.example/api/v1/',
+        eventProcessorConfig: { eventsApiUrl: 'https://events.internal.example/' }
+    });
+
+    flg.trackEvent('purchase', { identifier: 'user-123' });
+    await flg.flushEvents();
+
+    const eventUrls = fetch.mock.calls
+        .map(([url]) => String(url))
+        .filter(url => url.includes('/v1/events'));
+    expect(eventUrls).toEqual(['https://events.internal.example/v1/events']);
+});
+
+test('undefined eventProcessorConfig.eventsApiUrl still derives from self-hosted apiUrl', async () => {
+    const flg = experimentsFlagsmith({
+        apiUrl: 'https://flags.internal.example/api/v1/',
+        eventProcessorConfig: { eventsApiUrl: undefined }
+    });
+
+    flg.trackEvent('purchase', { identifier: 'user-123' });
+    await flg.flushEvents();
+
+    const eventUrls = fetch.mock.calls
+        .map(([url]) => String(url))
+        .filter(url => url.includes('/v1/events'));
+    expect(eventUrls).toEqual(['https://flags.internal.example/api/v1/events']);
+});
+
+test('self-hosted getExperimentFlag keeps both flag evaluation and exposure events on the self-hosted instance', async () => {
+    const flg = experimentsFlagsmith({ apiUrl: 'http://127.0.0.1:55651/api/v1/' });
+
+    await flg.getExperimentFlag('some_feature', 'user-123');
+    await flg.flushEvents();
+
+    const calledUrls = fetch.mock.calls.map(([url]) => String(url));
+    expect(calledUrls).toContain('http://127.0.0.1:55651/api/v1/identities/');
+    expect(calledUrls).toContain('http://127.0.0.1:55651/api/v1/events');
+    expect(calledUrls.some(url => url.includes('events.api.flagsmith.com'))).toBe(false);
+});
